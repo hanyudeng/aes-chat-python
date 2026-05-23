@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>AES Chat</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 24px;
+      border-bottom: 1px solid #f0f0f0;
+      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .header p {
+      margin: 8px 0 0 0;
+      font-size: 12px;
+      opacity: 0.9;
+      letter-spacing: 0.3px;
+    }
+
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #fafbfc;
+      min-height: 500px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 18px 18px 4px 18px;
+    }
+
+    .other {
+      align-self: flex-start;
+      background: #e8ecf1;
+      color: #333;
+      border-radius: 18px 18px 18px 4px;
+    }
+
+    .cipher {
+      font-size: 11px;
+      opacity: 0.7;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      word-break: break-all;
+      font-family: 'Monaco', 'Menlo', monospace;
+    }
+
+    .controls {
+      padding: 20px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: white;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .options {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .options label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .options input {
+      width: auto;
+      padding: 0;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* 加密/解密面板樣式 */
+    .tool-panel {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tool-header {
+      padding: 24px;
+      border-bottom: 1px solid #f0f0f0;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+
+    .tool-header h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .tool-content {
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tool-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tool-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tool-group textarea {
+      padding: 12px 16px;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 13px;
+      resize: vertical;
+      min-height: 100px;
+      transition: all 0.3s;
+    }
+
+    .tool-group textarea:focus {
+      outline: none;
+      border-color: #f5576c;
+      box-shadow: 0 0 0 3px rgba(245, 87, 108, 0.1);
+    }
+
+    .tool-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .tool-buttons button {
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .result-box {
+      background: #fafbfc;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 12px;
+      color: #333;
+      word-break: break-all;
+      min-height: 60px;
+      max-height: 150px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 768px) {
+      .wrapper {
+        grid-template-columns: 1fr;
+      }
+
+      #chat {
+        min-height: 400px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+  <!-- 聊天窗口 -->
+  <div class="container">
+    <div class="header">
+      <h1>💬 聊天室</h1>
+      <p>端到端加密通訊</p>
+    </div>
+
+    <div id="chat"></div>
+
+    <div class="controls">
+      <div class="row">
+        <input id="message" placeholder="輸入訊息..." />
+        <button onclick="sendMessage()">送出</button>
+      </div>
+
+      <div class="row">
+        <input id="key" placeholder="輸入加密金鑰..." value="mysecretkey123" />
+      </div>
+
+      <div class="options">
+        <label>
+          <input type="checkbox" id="showCipher" checked />
+          顯示加密
+        </label>
+
+        <label>
+          <input type="checkbox" id="showDecrypted" checked />
+          顯示明文
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加密/解密工具 -->
+  <div class="tool-panel">
+    <div class="tool-header">
+      <h2>🔐 加密工具</h2>
+    </div>
+
+    <div class="tool-content">
+      <div class="tool-group">
+        <label>加密金鑰</label>
+        <input id="toolKey" type="text" placeholder="輸入金鑰" value="mysecretkey123" style="padding: 12px 16px; border: 1px solid #e0e0e0; border-radius: 10px; font-size: 14px;" />
+      </div>
+
+      <!-- 加密區塊 -->
+      <div style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 14px; background: #fafbfc;">
+        <div class="tool-group">
+          <label>待加密文字</label>
+          <textarea id="encryptText" placeholder="輸入要加密的文字..."></textarea>
+        </div>
+
+        <button onclick="toolEncrypt()" style="width: 100%;">🔒 加密</button>
+
+        <div class="tool-group" style="margin-top: 12px;">
+          <label>加密結果</label>
+          <div class="result-box" id="encryptResult">點擊「加密」查看結果</div>
+          <button onclick="copyEncryptResult()" style="width: 100%; margin-top: 8px;">📋 複製</button>
+        </div>
+      </div>
+
+      <!-- 分隔線 -->
+      <div style="height: 1px; background: #e0e0e0; margin: 16px 0;"></div>
+
+      <!-- 解密區塊 -->
+      <div style="border: 1px solid #e0e0e0; border-radius: 10px; padding: 14px; background: #fafbfc;">
+        <div class="tool-group">
+          <label>待解密文字 (JSON 或 密文|IV 格式)</label>
+          <textarea id="decryptText" placeholder='{"cipher":"...", "iv":"..."} 或 密文|IV'></textarea>
+        </div>
+
+        <button onclick="toolDecrypt()" style="width: 100%;">🔓 解密</button>
+
+        <div class="tool-group" style="margin-top: 12px;">
+          <label>解密結果</label>
+          <div class="result-box" id="decryptResult">點擊「解密」查看結果</div>
+          <button onclick="copyDecryptResult()" style="width: 100%; margin-top: 8px;">📋 複製</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+<script>
+const socket = io();
+const chat = document.getElementById("chat");
+
+// Socket 連接事件
+socket.on("connect", () => {
+  console.log("✓ 已連接到伺服器");
+});
+
+socket.on("disconnect", () => {
+  console.log("✗ 與伺服器斷開連接");
+});
+
+socket.on("connect_error", (error) => {
+  console.error("❌ 連接錯誤:", error);
+});
+
+// 接收伺服器的訊息
+socket.on("receive_message", async (data) => {
+  const key = document.getElementById("key").value;
+  const showDecrypted = document.getElementById("showDecrypted").checked;
+
+  const msg = JSON.parse(data);
+
+  let text = "";
+  try {
+    text = await decrypt(msg.cipher, msg.iv, key);
+  } catch {
+    text = "❌ 解密失敗（Key 錯誤或訊息損壞）";
+  }
+
+  addMessage(text, msg.cipher, false);
+});
+
+// 發送訊息
+function sendMessage() {
+  const input = document.getElementById("message");
+  const key = document.getElementById("key").value;
+
+  if (!input.value.trim()) {
+    return;
+  }
+
+  encrypt(input.value, key).then(encrypted => {
+    // 發送到伺服器
+    socket.emit("send_message", JSON.stringify(encrypted));
+    
+    // 立即在本地顯示
+    addMessage(input.value, encrypted.cipher, true);
+    input.value = "";
+    input.focus();
+  }).catch(err => {
+    console.error("加密失敗:", err);
+    alert("❌ 加密失敗：" + err.message);
+  });
+}
+
+// 按 Enter 鍵送出訊息
+document.addEventListener("DOMContentLoaded", () => {
+  const messageInput = document.getElementById("message");
+  messageInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+});
+
+// 顯示訊息
+function addMessage(text, cipher, isMe) {
+  const showCipher = document.getElementById("showCipher").checked;
+  const showDecrypted = document.getElementById("showDecrypted").checked;
+
+  const div = document.createElement("div");
+  div.className = "msg " + (isMe ? "me" : "other");
+
+  let content = "";
+
+  if (showDecrypted) {
+    content += `<div>${text}</div>`;
+  }
+
+  if (showCipher) {
+    content += `<div class="cipher">🔐 ${cipher}</div>`;
+  }
+
+  div.innerHTML = content;
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// 從密碼派生 AES 密鑰 (PBKDF2)
+async function deriveKey(password, salt = null) {
+  const enc = new TextEncoder();
+  
+  // 如果沒有 salt，使用固定的 salt（便於相同密碼產生相同密鑰）
+  if (!salt) {
+    salt = new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f]);
+  }
+
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: salt,
+      iterations: 100000
+    },
+    baseKey,
+    256 // 256 bits = 32 bytes for AES-256
+  );
+
+  return crypto.subtle.importKey(
+    "raw",
+    bits,
+    "AES-GCM",
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+// AES 加密
+async function encrypt(text, key) {
+  const enc = new TextEncoder();
+  const cryptoKey = await deriveKey(key);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    cryptoKey,
+    enc.encode(text)
+  );
+
+  return {
+    cipher: btoa(String.fromCharCode(...new Uint8Array(cipher))),
+    iv: btoa(String.fromCharCode(...iv))
+  };
+}
+
+// AES 解密
+async function decrypt(cipherText, iv, key) {
+  const cryptoKey = await deriveKey(key);
+  const cipherBytes = Uint8Array.from(atob(cipherText), c => c.charCodeAt(0));
+  const ivBytes = Uint8Array.from(atob(iv), c => c.charCodeAt(0));
+
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: ivBytes },
+    cryptoKey,
+    cipherBytes
+  );
+
+  return new TextDecoder().decode(plain);
+}
+
+// === 工具面板功能 ===
+
+// 工具：加密
+async function toolEncrypt() {
+  const plainText = document.getElementById("encryptText").value.trim();
+  const key = document.getElementById("toolKey").value;
+  const resultBox = document.getElementById("encryptResult");
+
+  console.log("開始加密...", { plainText: plainText.substring(0, 20) + "...", key: key.substring(0, 10) + "..." });
+
+  if (!plainText) {
+    resultBox.textContent = "❌ 請輸入要加密的文字";
+    return;
+  }
+
+  if (!key) {
+    resultBox.textContent = "❌ 請輸入加密金鑰";
+    return;
+  }
+
+  try {
+    resultBox.textContent = "⏳ 加密中...";
+    
+    const encrypted = await encrypt(plainText, key);
+    
+    console.log("加密成功");
+    
+    // 同時顯示 JSON 和分隔符格式
+    const jsonFormat = JSON.stringify(encrypted);
+    const separatorFormat = `${encrypted.cipher}|${encrypted.iv}`;
+    
+    resultBox.innerHTML = `
+      <strong>JSON 格式：</strong><br/>
+      <code style="background: #f0f0f0; padding: 8px; border-radius: 4px; display: block; font-size: 11px; word-break: break-all; margin: 6px 0;">${jsonFormat}</code><br/>
+      <strong>分隔符格式：</strong><br/>
+      <code style="background: #f0f0f0; padding: 8px; border-radius: 4px; display: block; font-size: 11px; word-break: break-all;">${separatorFormat}</code>
+    `;
+  } catch (e) {
+    console.error("加密失敗:", e);
+    resultBox.textContent = "❌ 加密失敗：" + e.message;
+  }
+}
+
+// 工具：解密
+async function toolDecrypt() {
+  const decryptText = document.getElementById("decryptText").value.trim();
+  const key = document.getElementById("toolKey").value;
+  const resultBox = document.getElementById("decryptResult");
+
+  console.log("開始解密...");
+
+  if (!decryptText) {
+    resultBox.textContent = "❌ 請輸入加密的文字";
+    return;
+  }
+
+  if (!key) {
+    resultBox.textContent = "❌ 請輸入加密金鑰";
+    return;
+  }
+
+  try {
+    resultBox.textContent = "⏳ 解密中...";
+    let cipher, iv;
+    
+    // 方式 1：標準 JSON 格式 {"cipher":"...", "iv":"..."}
+    if (decryptText.includes('"cipher"') && decryptText.includes('"iv"')) {
+      try {
+        const parsed = JSON.parse(decryptText);
+        cipher = parsed.cipher;
+        iv = parsed.iv;
+      } catch (err) {
+        console.error("JSON 解析失敗:", err);
+        cipher = null;
+      }
+    }
+    
+    // 方式 2：密文|IV 格式
+    if (!cipher && decryptText.includes("|")) {
+      const parts = decryptText.split("|");
+      if (parts.length >= 2) {
+        cipher = parts[0].trim();
+        iv = parts[1].trim();
+      }
+    }
+
+    // 方式 3：只提供密文和 IV 的文字形式（可能用換行或其他分隔符）
+    if (!cipher) {
+      const lines = decryptText.split(/[\n\r|]/);
+      const filtered = lines.filter(l => l.trim().length > 20); // 有效的 base64 字串通常較長
+      if (filtered.length >= 2) {
+        cipher = filtered[0].trim();
+        iv = filtered[1].trim();
+      }
+    }
+
+    // 驗證
+    if (!cipher || !iv) {
+      resultBox.textContent = "❌ 無法提取密文和 IV。\n\n支援的格式：\n1. JSON：{\"cipher\":\"...\", \"iv\":\"...\"}\n2. 分隔符：密文|IV\n3. 多行：密文\\nIV";
+      return;
+    }
+
+    // 執行解密
+    const decrypted = await decrypt(cipher, iv, key);
+    resultBox.innerHTML = `<strong>✓ 解密結果：</strong><br/><div style="word-break: break-word; white-space: pre-wrap;">${decrypted}</div>`;
+  } catch (e) {
+    console.error("解密錯誤:", e);
+    resultBox.textContent = "❌ 解密失敗：" + e.message + "\n\n可能原因：\n• Key 不正確\n• 密文或 IV 損壞\n• 格式錯誤";
+  }
+}
+
+// 複製加密結果
+function copyEncryptResult() {
+  const resultBox = document.getElementById("encryptResult");
+  const text = resultBox.innerText;
+
+  if (text.includes("點擊「加密」查看結果")) {
+    alert("請先執行加密");
+    return;
+  }
+
+  navigator.clipboard.writeText(text).then(() => {
+    alert("✓ 已複製到剪貼板");
+  }).catch(err => {
+    console.error("複製失敗", err);
+  });
+}
+
+// 複製解密結果
+function copyDecryptResult() {
+  const resultBox = document.getElementById("decryptResult");
+  const text = resultBox.innerText;
+
+  if (text.includes("點擊「解密」查看結果")) {
+    alert("請先執行解密");
+    return;   
+  }
+
+  navigator.clipboard.writeText(text).then(() => {
+    alert("✓ 已複製到剪貼板");
+  }).catch(err => {
+    console.error("複製失敗", err);
+  });
+}
+</script>
+
+</body>
+</html>
